@@ -9,5 +9,9 @@
     "@primitree/mcp": "0.0.0",
     "primitree": "0.0.0"
   },
-  "changesets": ["complete-next-one", "primitree-one"]
+  "changesets": [
+    "cli-first-run",
+    "complete-next-one",
+    "primitree-one"
+  ]
 }

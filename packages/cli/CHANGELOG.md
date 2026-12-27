@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-next.2
+
+### Patch Changes
+
+- 54e04c3: Make the first run easier to follow.
+
+  - `primitree build` prints the output directory relative to the working directory, such as `./generated`. Directories outside the working directory keep their absolute path.
+  - A missing `primitree.config.ts` now names the getting started guide, which has a starter config.
+  - @primitree/core@1.0.0-next.2
+  - @primitree/dtcg@1.0.0-next.2
+
 ## 1.0.0-next.1 (2026-08-17)
 
 ### Patch Changes
