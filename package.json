@@ -7,9 +7,9 @@
   "type": "module",
   "engines": {
     "node": ">=24.0.0",
-    "pnpm": ">=11.0.0"
+    "pnpm": ">=12.0.0"
   },
-  "packageManager": "pnpm@11.10.0",
+  "packageManager": "pnpm@12.15.0",
   "scripts": {
     "build": "turbo run build",
     "test": "node --test scripts/check-brand.test.mjs scripts/check-release.test.mjs scripts/check-prose.test.mjs scripts/prerelease-contract.test.mjs scripts/prose/rules.test.mjs && pnpm run check:prose && pnpm run test:release-artifacts && pnpm run test:release-workflow && turbo run test",
@@ -47,6 +47,7 @@
     "@biomejs/biome": "^2.5.2",
     "@changesets/cli": "2.31.1",
     "@playwright/test": "1.61.1",
+    "@types/node": "^24.13.3",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
     "postcss": "^8.5.16",
