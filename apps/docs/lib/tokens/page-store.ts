@@ -16,6 +16,7 @@ import {
 } from './solver'
 import themeConfig from '../../tokens/theme.config.json' with { type: 'json' }
 import { siteTuning } from './signal-zones'
+import { INK_ARC_TARGETS } from './graph-edges'
 import { cssVarOf } from './site-graph-names'
 import { HUE_KEY, STORAGE_KEY } from './theme-script'
 
@@ -228,18 +229,9 @@ function overridesFor(
     }
   }
   if (ink) {
-    overrides.set(
-      cssVarOf('semantic.accent.solid'),
-      'var(--primitives-color-brand-85)'
-    )
-    overrides.set(
-      cssVarOf('semantic.accent.solidHover'),
-      'var(--primitives-color-brand-72)'
-    )
-    overrides.set(
-      cssVarOf('semantic.text.onAccent'),
-      'var(--primitives-color-neutral-8)'
-    )
+    for (const [path, target] of Object.entries(INK_ARC_TARGETS)) {
+      overrides.set(cssVarOf(path), `var(${cssVarOf(target)})`)
+    }
   }
   if (breaks.has('literal') && frozen !== null) {
     overrides.set(cssVarOf('semantic.accent.solid'), cssColor(frozen))
@@ -274,6 +266,17 @@ function writeOverrides(overrides: ReadonlyMap<string, string>) {
     style.setProperty(name, value)
   }
   written = overrides
+  // The graphs swap the theme ribbons of the rerouted aliases for their ink
+  // ribbons while this holds, so they follow what the page paints, including
+  // the slack the arc keeps while the dial moves.
+  if (
+    overrides.get(cssVarOf('semantic.accent.solid')) ===
+    `var(${cssVarOf(INK_ARC_TARGETS['semantic.accent.solid'] ?? '')})`
+  ) {
+    document.documentElement.dataset.ink = ''
+  } else {
+    delete document.documentElement.dataset.ink
+  }
 }
 
 /** Keeps a chosen hue across the session, including the docs pages. The
@@ -355,12 +358,7 @@ export function tokenOverride(
     return { target: 'primitives.color.brand.45', hex: null }
   }
   if (inkRoute) {
-    const rerouted: Readonly<Record<string, string>> = {
-      'semantic.accent.solid': 'primitives.color.brand.85',
-      'semantic.accent.solidHover': 'primitives.color.brand.72',
-      'semantic.text.onAccent': 'primitives.color.neutral.8',
-    }
-    const target = rerouted[path]
+    const target = INK_ARC_TARGETS[path]
     return target === undefined ? null : { target, hex: null }
   }
   return null

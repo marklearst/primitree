@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { CodePanel } from '@/components/landing/code-panel'
+import { INK_ARC_TARGETS } from '@/lib/tokens/graph-edges'
 import { type Placed, ribbonPath } from '@/lib/tokens/graph-layout'
 import { siteTokens, tokenVar } from '@/lib/tokens/site-graph'
 import { cssVarOf } from '@/lib/tokens/site-graph-names'
@@ -108,11 +109,20 @@ function ThemeRibbons() {
       aria-hidden='true'>
       {rows.flatMap((item, index) => {
         const upper: Placed = { x: (index + 0.5) * columnWidth, y: 0 }
+        const inkTarget = INK_ARC_TARGETS[item.path]
+        const route = inkTarget === undefined ? undefined : 'theme'
         const pairs =
           item.light === item.dark
-            ? [['both', item.light] as const]
-            : [['light', item.light] as const, ['dark', item.dark] as const]
-        return pairs.map(([only, primitive]) => {
+            ? [['both', item.light, route] as const]
+            : [
+                ['light', item.light, route] as const,
+                ['dark', item.dark, route] as const,
+              ]
+        const routes =
+          inkTarget === undefined
+            ? pairs
+            : [...pairs, ['ink', inkTarget as TokenPath, 'ink'] as const]
+        return routes.map(([only, primitive, route]) => {
           const lower: Placed = {
             x: ((landing(primitive) + 0.5) * ribbonWidth) / steps.length,
             y: ribbonHeight,
@@ -123,7 +133,8 @@ function ThemeRibbons() {
               className='theme-ribbon'
               data-from={item.path}
               data-to={primitive}
-              data-only={only === 'both' ? undefined : only}
+              data-only={only === 'both' || only === 'ink' ? undefined : only}
+              data-route={route}
               d={ribbonPath(lower, upper, 9, 3)}
               style={{ fill: tokenVar(primitive) }}
             />

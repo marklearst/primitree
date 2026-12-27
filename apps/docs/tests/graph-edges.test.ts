@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { NARROW_RIBBON, ribbonEdges } from '../lib/tokens/graph-edges.ts'
+import {
+  INK_ARC_TARGETS,
+  NARROW_RIBBON,
+  ribbonEdges,
+} from '../lib/tokens/graph-edges.ts'
 import { RIBBON } from '../lib/tokens/graph-layout.ts'
 import graph from '../tokens/generated/graph.json' with { type: 'json' }
 
@@ -57,6 +61,37 @@ describe('the graph edges', () => {
         )
         assert.match(edge.d, /^M-?[\d.]+ -?[\d.]+C[^Z]+Z$/u)
       }
+    })
+  }
+  for (const [name, style] of [
+    ['hero', RIBBON],
+    ['phone', NARROW_RIBBON],
+  ] as const) {
+    test(`the ${name} draws an ink ribbon for each alias the ink arc reroutes`, () => {
+      const edges = ribbonEdges(tokens, positionOf, style, { inkRoutes: true })
+      for (const [from, to] of Object.entries(INK_ARC_TARGETS)) {
+        const ink = edges.filter(
+          edge => edge.from === from && edge.route === 'ink'
+        )
+        assert.deepEqual(
+          ink.map(edge => [edge.to, edge.only]),
+          [[to, null]],
+          `${from} draws one ink ribbon, in both themes`
+        )
+        const theme = edges.filter(
+          edge => edge.from === from && edge.route !== 'ink'
+        )
+        assert.ok(theme.length > 0)
+        assert.ok(theme.every(edge => edge.route === 'theme' && edge.to !== to))
+      }
+      const plain = ribbonEdges(tokens, positionOf, style)
+      assert.deepEqual(
+        edges
+          .filter(edge => edge.route !== 'ink')
+          .map(edge => `${edge.from}>${edge.to}`),
+        plain.map(edge => `${edge.from}>${edge.to}`)
+      )
+      assert.ok(plain.every(edge => edge.route === null))
     })
   }
 })

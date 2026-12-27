@@ -17,6 +17,15 @@ export interface GraphToken<Path extends string = string> {
   readonly c: boolean
 }
 
+/** The semantic aliases the ink arc reroutes, each to the primitive it
+ * reads at a hue inside the arc, in both themes. The page store writes the same
+ * targets as overrides, and the graphs draw a ribbon for each. */
+export const INK_ARC_TARGETS: Readonly<Record<string, string>> = {
+  'semantic.accent.solid': 'primitives.color.brand.85',
+  'semantic.accent.solidHover': 'primitives.color.brand.72',
+  'semantic.text.onAccent': 'primitives.color.neutral.8',
+}
+
 /** The phone's ribbons: finer roots and a shorter fade for a 358px frame. */
 export const NARROW_RIBBON: Ribbon = {
   rootBase: 1.3,
@@ -32,6 +41,9 @@ export interface RibbonEdge<Path extends string = string> {
   readonly to: Path
   /** Which theme draws this reference, or null when both do. */
   readonly only: 'light' | 'dark' | null
+  /** Which route draws this reference: the ink arc's, the theme's own for a
+   * token the ink arc reroutes, or null for a reference no route swaps. */
+  readonly route: 'ink' | 'theme' | null
   /** The reader's layer, the first segment of its path. */
   readonly layer: string
   /** True when the reader is a color, so the ribbon takes the target's value. */
@@ -74,25 +86,35 @@ export function ribbonShape(
 }
 
 /** Every reference as a ribbon, long runs first so short ones stay readable on
- * top. */
+ * top. With inkRoutes, each token the ink arc reroutes also gets the ribbon to
+ * its ink target, and the function marks its theme ribbons so the page can swap
+ * them while the arc holds. */
 export function ribbonEdges<Path extends string>(
   tokens: readonly GraphToken<Path>[],
   positionOf: (path: string) => Placed | undefined,
-  style: Ribbon
+  style: Ribbon,
+  { inkRoutes = false }: { readonly inkRoutes?: boolean } = {}
 ): readonly RibbonEdge<Path>[] {
   return tokens
     .flatMap(token => {
+      const inkTarget = inkRoutes ? INK_ARC_TARGETS[token.p] : undefined
+      const route = inkTarget === undefined ? null : ('theme' as const)
       const targets: readonly (readonly [
         Path | null,
         'light' | 'dark' | null,
-      ])[] =
-        token.l === token.d
-          ? [[token.l, null]]
+        'ink' | 'theme' | null,
+      ])[] = [
+        ...(token.l === token.d
+          ? [[token.l, null, route] as const]
           : [
-              [token.l, 'light'],
-              [token.d, 'dark'],
-            ]
-      return targets.flatMap(([to, only]) => {
+              [token.l, 'light', route] as const,
+              [token.d, 'dark', route] as const,
+            ]),
+        ...(inkTarget === undefined
+          ? []
+          : [[inkTarget as Path, null, 'ink'] as const]),
+      ]
+      return targets.flatMap(([to, only, route]) => {
         const shape =
           to === null
             ? null
@@ -105,6 +127,7 @@ export function ribbonEdges<Path extends string>(
             from: token.p,
             to,
             only,
+            route,
             layer: token.p.split('.')[0],
             color: token.c,
             run: shape.run,

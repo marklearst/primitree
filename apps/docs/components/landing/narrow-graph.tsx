@@ -28,7 +28,9 @@ export function NarrowGraph({
     })
   )
   const positionOf = (path: string) => placed.get(path)
-  const edges = ribbonEdges(tokens, positionOf, NARROW_RIBBON)
+  const edges = ribbonEdges(tokens, positionOf, NARROW_RIBBON, {
+    inkRoutes: true,
+  })
   const breakEdge = ribbonShape(
     tokens,
     positionOf,
@@ -51,6 +53,7 @@ export function NarrowGraph({
           data-to={edge.to}
           data-layer={edge.layer}
           data-only={edge.only ?? undefined}
+          data-route={edge.route ?? undefined}
           pathLength={100}
           d={edge.d}
           style={

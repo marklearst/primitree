@@ -145,7 +145,9 @@ function GraphSvg({ variant }: { variant: Variant }) {
   const { frame, height } = variant
   const placed = (path: string) => placedIn(positions, path)
   const positionOf = (path: string) => positions.get(path)
-  const edges = ribbonEdges(graphTokens, positionOf, variant)
+  const edges = ribbonEdges(graphTokens, positionOf, variant, {
+    inkRoutes: true,
+  })
   const breakEdge = ribbonShape(
     graphTokens,
     positionOf,
@@ -193,6 +195,7 @@ function GraphSvg({ variant }: { variant: Variant }) {
                 data-to={edge.to}
                 data-layer={layer}
                 data-only={edge.only ?? undefined}
+                data-route={edge.route ?? undefined}
                 pathLength={100}
                 d={edge.d}
                 style={

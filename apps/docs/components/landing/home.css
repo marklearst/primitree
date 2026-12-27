@@ -633,6 +633,20 @@
   display: none;
 }
 
+/* Inside the ink arc the accent solid, its hover, and the label on it read
+   other primitives, so their theme ribbons give way to the ink ribbons. */
+.graph-edge[data-route='ink'] {
+  display: none;
+}
+
+:root[data-ink] .graph-edge[data-route='ink'] {
+  display: inline;
+}
+
+:root[data-ink] .graph-edge[data-route='theme'] {
+  display: none;
+}
+
 .graph-svg.is-focusing .graph-edge {
   fill-opacity: 0.14;
 }
@@ -1501,6 +1515,18 @@
 
 :root[data-theme='dark'] .theme-ribbon[data-only='light'],
 :root:not([data-theme='dark']) .theme-ribbon[data-only='dark'] {
+  display: none;
+}
+
+.theme-ribbon[data-route='ink'] {
+  display: none;
+}
+
+:root[data-ink] .theme-ribbon[data-route='ink'] {
+  display: inline;
+}
+
+:root[data-ink] .theme-ribbon[data-route='theme'] {
   display: none;
 }
 
