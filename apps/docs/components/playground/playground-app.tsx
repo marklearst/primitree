@@ -25,15 +25,16 @@ function formatCount(
   return `${count} ${count === 1 ? singular : plural}`
 }
 
-/** Colors read as the hex a designer would name them; a color without one
- * keeps its CSS `color()` string. */
+/** Opaque colors read as the hex a designer would name them; transparent colors
+ * and colors without hex keep their CSS string to retain alpha. */
 function colorLabel(token: PreviewToken): string | null {
   const value = token.value
   if (
     typeof value === 'object' &&
     value !== null &&
     'colorSpace' in value &&
-    typeof value.hex === 'string'
+    typeof value.hex === 'string' &&
+    (!('alpha' in value) || typeof value.alpha !== 'number' || value.alpha >= 1)
   ) {
     return value.hex
   }

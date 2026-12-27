@@ -311,10 +311,11 @@ export function mountPage() {
     // Storage may be blocked; the page keeps the brand hue.
   }
   inkRoute = underInk(hue)
-  // At the brand hue the stylesheet supplies every value, so the root carries
-  // none. A press that lands ahead of this effect keeps its break.
+  // At a non-ink brand hue the stylesheet supplies every value, so the root
+  // carries none. A press that lands ahead of this effect keeps its break,
+  // and a brand hue inside the ink arc still needs its semantic aliases.
   const overrides =
-    hue === BRAND_HUE && state.breaks.size === 0
+    hue === BRAND_HUE && state.breaks.size === 0 && !inkRoute
       ? new Map<string, string>()
       : overridesFor(hue, inkRoute, state.breaks, frozen)
   const { style } = document.documentElement
