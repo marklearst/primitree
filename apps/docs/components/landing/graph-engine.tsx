@@ -88,6 +88,13 @@ export function GraphEngine({
     }
     const count = (layer: string) =>
       tokens.filter(token => token.p.startsWith(`${layer}.`)).length
+    // A bundle later than the fallback timer finds the compile already ended
+    // and marked, so the engine takes it back and runs it.
+    const afterFallback = root.dataset.compileFallback !== undefined
+    if (afterFallback) {
+      delete root.dataset.compileFallback
+      root.classList.add('is-compiling')
+    }
     if (root.classList.contains('is-compiling')) {
       clearTimeout(Number(root.dataset.compileTimer))
       delete root.dataset.compileTimer
@@ -95,20 +102,22 @@ export function GraphEngine({
         timers.push(setTimeout(run, delay))
       }
       // Each band steps on the reveal token, the same one its fade reads.
+      // Each step schedules the next, so a busy main thread that holds the
+      // first step back delays the rest instead of collapsing them together.
       const step = durationOf('--semantic-motion-duration-reveal')
       at(40, () => {
         root.classList.add('show-primitives')
         sayOnIsland(`Resolving primitives, ${count('primitives')} tokens`)
+        at(Math.max(step - 40, 0), () => {
+          root.classList.add('show-semantic')
+          sayOnIsland(`Resolving semantic, ${count('semantic')} tokens`)
+          at(step, () => {
+            root.classList.add('show-component')
+            sayOnIsland(`Resolving component, ${count('component')} tokens`)
+            at(1.2 * step, finishCompile)
+          })
+        })
       })
-      at(step, () => {
-        root.classList.add('show-semantic')
-        sayOnIsland(`Resolving semantic, ${count('semantic')} tokens`)
-      })
-      at(2 * step, () => {
-        root.classList.add('show-component')
-        sayOnIsland(`Resolving component, ${count('component')} tokens`)
-      })
-      at(3.2 * step, finishCompile)
     }
     const skipCompile = (event: Event) => {
       if (

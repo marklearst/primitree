@@ -3366,14 +3366,31 @@ test('a phone keeps Wotfard through the compile, so the headline never rewraps',
 
 test('a pointer press skips the compile', async ({ page }) => {
   await recordRootClasses(page)
+  // The press goes out from the page the moment the first band shows. A
+  // round trip through the test runner can land after the compile has moved
+  // on, because the dev server holds the main thread for hundreds of ms.
+  await page.addInitScript(() => {
+    const press = () => {
+      if (!document.documentElement?.classList.contains('show-primitives')) {
+        return
+      }
+      observer.disconnect()
+      document.body.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true })
+      )
+    }
+    const observer = new MutationObserver(press)
+    observer.observe(document, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+  })
   await page.goto('/', { waitUntil: 'commit' })
-  await page.waitForFunction(() =>
-    document.documentElement.classList.contains('show-primitives')
+  await page.waitForFunction(
+    key => sessionStorage.getItem(key) === '1',
+    COMPILED_KEY
   )
-
-  await page.mouse.move(4, 4)
-  await page.mouse.down()
-  await page.mouse.up()
 
   await expect(html(page)).not.toHaveClass(/\bis-compiling\b/u)
   await expect(html(page)).not.toHaveClass(/\bshow-/u)
@@ -3390,19 +3407,43 @@ test('a pointer press skips the compile', async ({ page }) => {
 
 test('a key skips the compile, and Tab lets it run', async ({ page }) => {
   await recordRootClasses(page)
+  // Both keys go out from the page the moment the first band shows, for the
+  // same reason as the pointer press above.
+  await page.addInitScript(() => {
+    const press = () => {
+      const root = document.documentElement
+      if (!root?.classList.contains('show-primitives')) {
+        return
+      }
+      observer.disconnect()
+      const key = (name: string) =>
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: name, bubbles: true })
+        )
+      key('Tab')
+      Object.assign(window, {
+        compilingAfterTab: root.classList.contains('is-compiling'),
+      })
+      key('Escape')
+    }
+    const observer = new MutationObserver(press)
+    observer.observe(document, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+  })
   await page.goto('/', { waitUntil: 'commit' })
-  await page.waitForFunction(() =>
-    document.documentElement.classList.contains('show-primitives')
+  await page.waitForFunction(
+    key => sessionStorage.getItem(key) === '1',
+    COMPILED_KEY
   )
-
-  await page.keyboard.press('Tab')
   expect(
-    await page.evaluate(() =>
-      document.documentElement.classList.contains('is-compiling')
+    await page.evaluate(
+      () =>
+        (window as unknown as { compilingAfterTab: boolean }).compilingAfterTab
     )
   ).toBe(true)
-
-  await page.keyboard.press('Escape')
   await expect(html(page)).not.toHaveClass(/\bis-compiling\b/u)
   expect(
     (await rootClasses(page)).filter(classes =>

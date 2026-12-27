@@ -306,9 +306,13 @@
     font-size: var(--semantic-type-display-fontSizeMin);
   }
 
-  .hero,
+  .hero {
+    padding-top: 0;
+    row-gap: 0;
+  }
+
   .hero-body {
-    row-gap: var(--semantic-space-stack-tight);
+    row-gap: 0;
   }
 }
 
