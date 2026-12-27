@@ -1332,9 +1332,18 @@ test('repository validation is independent of the process cwd', () => {
       env: process.env,
     })
     assert.equal(result.status, 0, result.stderr)
+    const { version } = JSON.parse(
+      readFileSync(
+        new URL('../packages/core/package.json', import.meta.url),
+        'utf8'
+      )
+    )
+    const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     assert.match(
       result.stdout,
-      /Release metadata valid for 6 public packages at 1\.0\.0-next\.1/
+      new RegExp(
+        `Release metadata valid for 6 public packages at ${escapedVersion}`
+      )
     )
   } finally {
     rmSync(cwd, { recursive: true, force: true })
