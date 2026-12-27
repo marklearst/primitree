@@ -341,7 +341,17 @@ test('a short viewport keeps the search field and its last result on screen', as
   await expect(searchInput).toBeFocused()
   const box = await searchInput.boundingBox()
   expect(box?.y).toBeGreaterThanOrEqual(0)
+  // The dev server compiles the search route on its first query, which can
+  // outlast the default expect timeout, so the results are awaited by their
+  // response rather than by how fast that compile runs.
+  const answered = page.waitForResponse(
+    response =>
+      new URL(response.url()).pathname === '/api/search' &&
+      new URL(response.url()).searchParams.get('query') === 'check' &&
+      response.ok()
+  )
   await searchInput.fill('check')
+  await answered
   const list = page.getByRole('dialog').locator('.overflow-y-auto')
   await expect(list.locator('button, a').first()).toBeVisible()
   await expect
