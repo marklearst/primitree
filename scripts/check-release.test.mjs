@@ -349,7 +349,6 @@ function assertVersionWorkflowPolicy(source) {
     name: 'Install pnpm',
     uses: VERSION_WORKFLOW_ACTIONS[1],
     with: {
-      version: '11.10.0',
       run_install: false,
     },
   })
@@ -1357,8 +1356,8 @@ test('a tag ref without a tag name fails closed', () => {
 
 test('requires Node 24 for the source workspace, public packages, and Node builds', () => {
   assert.equal(rootManifest.engines.node, '>=24.0.0')
-  assert.equal(rootManifest.engines.pnpm, '>=11.0.0')
-  assert.equal(rootManifest.packageManager, 'pnpm@11.10.0')
+  assert.equal(rootManifest.engines.pnpm, '>=12.0.0')
+  assert.equal(rootManifest.packageManager, 'pnpm@12.15.0')
   assert.deepEqual(
     publicManifests.map(manifest => manifest.engines?.node),
     Array(PUBLIC_RELEASE_PACKAGES.length).fill('>=24.0.0')
@@ -1821,7 +1820,6 @@ test('builds and uploads one exact release artifact in quality', () => {
 
   assert.match(quality, /fetch-depth: 0/)
   assert.match(quality, /persist-credentials: false/)
-  assert.match(quality, /version: 11\.10\.0/)
   assert.match(quality, /node-version: 24\.18\.0/)
   assert.match(quality, /cache: ['"]?pnpm['"]?/)
   assert.match(quality, /cache-dependency-path: pnpm-lock\.yaml/)
