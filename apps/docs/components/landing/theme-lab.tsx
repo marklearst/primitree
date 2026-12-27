@@ -66,7 +66,9 @@ export function ThemeLab({ initial }: { initial: { hue: number } }) {
   const onSlider =
     (key: (typeof SLIDERS)[number]['key']) =>
     (event: ChangeEvent<HTMLInputElement>) => {
-      apply({ ...lab, [key]: Number(event.target.value) })
+      // The homepage dial and presets move the hue without touching lab, so a
+      // knob that is not the hue starts from the hue the page shows.
+      apply({ ...lab, hue, [key]: Number(event.target.value) })
     }
 
   const surprise = () => {
@@ -137,6 +139,7 @@ export function ThemeLab({ initial }: { initial: { hue: number } }) {
           onChange={event =>
             apply({
               ...lab,
+              hue,
               corners: event.target.value as LabState['corners'],
             })
           }>

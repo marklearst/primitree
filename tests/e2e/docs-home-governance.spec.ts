@@ -4576,3 +4576,110 @@ test('without script the chooser and the caption read right', async ({
   expect(await computed(graphChain(page), 'font-family')).toMatch(/^Wotfard\b/u)
   await context.close()
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const [screen, viewport] of [
+    ['wide', { width: 1440, height: 1100 }],
+    ['phone', { width: 390, height: 844 }],
+  ] as const) {
+    test(`Citrus points the accent ribbons at their ink primitives on the ${screen} graph in the ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ colorScheme })
+      await openHome(page)
+      const graph = activeGraph(page)
+      const visibleTargets = (from: string) =>
+        graph.locator(`.graph-edge[data-from="${from}"]`).evaluateAll(edges =>
+          edges
+            .filter(edge => getComputedStyle(edge).display !== 'none')
+            .map(edge => edge.getAttribute('data-to'))
+            .sort()
+        )
+      const rerouted = [
+        ['semantic.accent.solid', 'primitives.color.brand.85'],
+        ['semantic.accent.solidHover', 'primitives.color.brand.72'],
+        ['semantic.text.onAccent', 'primitives.color.neutral.8'],
+      ] as const
+
+      await presetButton(page, 'Citrus').click()
+      await expect(html(page)).toHaveAttribute('data-ink', '')
+      for (const [from, to] of rerouted) {
+        await expect.poll(() => visibleTargets(from)).toEqual([to])
+      }
+      if (screen === 'wide') {
+        for (const [from, to] of rerouted) {
+          const ribbons = await page
+            .locator(`.theme-ribbon[data-from="${from}"]`)
+            .evaluateAll(edges =>
+              edges
+                .filter(edge => getComputedStyle(edge).display !== 'none')
+                .map(edge => edge.getAttribute('data-to'))
+            )
+          expect(ribbons).toEqual([to])
+        }
+      }
+
+      const path = 'semantic.accent.solid'
+      const node = graphNode(page, path)
+      await node.scrollIntoViewIfNeeded()
+      const box = await node.boundingBox()
+      expect(box).not.toBeNull()
+      await page.mouse.move(
+        (box?.x ?? 0) + (box?.width ?? 0) / 2,
+        (box?.y ?? 0) + (box?.height ?? 0) / 2
+      )
+      if (screen === 'phone') {
+        await page.mouse.down()
+        await page.mouse.up()
+      }
+      await expect(graphNode(page, 'primitives.color.brand.85')).toHaveClass(
+        /\bis-lit\b/u
+      )
+      const litInk = graph.locator(
+        `.graph-edge.is-lit[data-from="${path}"][data-to="primitives.color.brand.85"]`
+      )
+      await expect(litInk).toHaveCount(1)
+      await expect(litInk).toBeVisible()
+      await expect(graphChain(page)).toContainText(
+        `${path} → primitives.color.brand.85`
+      )
+
+      await presetButton(page, 'Greenshield').click()
+      await expect(html(page)).not.toHaveAttribute('data-ink', /.*/u)
+      await expect
+        .poll(() => visibleTargets(path))
+        .toEqual([
+          colorScheme === 'dark'
+            ? 'primitives.color.brand.72'
+            : 'primitives.color.brand.45',
+        ])
+    })
+  }
+}
+
+test('the theme lab keeps a hue the homepage chose when another knob moves', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await seedCompiled(page)
+  await page.goto('/lab/theme')
+  await expectHydrated(page)
+  const lab = page.getByRole('complementary', { name: 'Theme lab' })
+  const labHue = lab.getByRole('slider', { name: 'Hue' })
+
+  await presetButton(page, 'Citrus').click()
+  await expect(labHue).toHaveValue('110')
+
+  await lab.getByRole('slider', { name: 'Brand chroma' }).fill('0.8')
+  await expect(hueDial(page)).toHaveValue('110')
+  await expect(labHue).toHaveValue('110')
+
+  await lab.getByRole('slider', { name: 'Neutral tint' }).fill('2')
+  await expect(hueDial(page)).toHaveValue('110')
+
+  await lab.getByRole('combobox', { name: 'Corners' }).selectOption('round')
+  await expect(hueDial(page)).toHaveValue('110')
+  await expect(labHue).toHaveValue('110')
+  await expect(html(page)).toHaveAttribute('data-ink', '')
+})
