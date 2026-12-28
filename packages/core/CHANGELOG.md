@@ -1,5 +1,7 @@
 # Changelog
 
+## 1.0.0-next.2
+
 ## 1.0.0-next.1 (2026-08-17)
 
 ### Patch Changes
