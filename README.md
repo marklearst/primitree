@@ -1,10 +1,15 @@
-# Primitree
+<div align="center">
+
+# 🌳 Primitree
 
 Policy checks and dependency-aware diffs for DTCG design tokens, run before your build and
 in CI.
 
 [![CI](https://github.com/marklearst/primitree/actions/workflows/ci.yml/badge.svg)](https://github.com/marklearst/primitree/actions/workflows/ci.yml)
+[![DTCG](https://img.shields.io/badge/DTCG-2025.10-429c5a)](https://www.designtokens.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+</div>
 
 A component token that points straight at a primitive fails the check and exits 1:
 
